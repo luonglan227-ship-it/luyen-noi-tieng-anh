@@ -282,6 +282,7 @@ async function dinhTuyen(){
   if(h.startsWith('#b=')){try{const b=bungBai(await giaiNen(h.slice(3)));return veBai(b)}catch(e){console.error(e);bao('Link bài bị hỏng.');}}
   if(h.startsWith('#bai=')){const id=decodeURIComponent(h.slice(5));const b=[...baiCo,...thuVien()].find(x=>x.id===id);if(b)return veBai(b)}
   if(h==='#tao')return veTao();
+  if(h.startsWith('#nhap=')){try{const o=JSON.parse(decodeURIComponent(h.slice(6)));history.replaceState(null,'','#tao');return veTao(null,o)}catch(e){bao('Dữ liệu phụ đề bị lỗi.')}}
   if(h.startsWith('#sua=')){const b=thuVien().find(x=>x.id===decodeURIComponent(h.slice(5)));if(b)return veTao(b)}
   veNha();
 }
@@ -290,6 +291,7 @@ $('#ve-nha').onclick=()=>{location.hash=''};
 $('#nut-tao').onclick=()=>{location.hash='tao'};
 
 /* ================== trang chủ ================== */
+const BOOKMARK='(async()=>{const SITE=\'__SITE__\';const ngu=ms=>new Promise(r=>setTimeout(r,ms));\nif(!/youtube\\.com$/.test(location.hostname)){alert(\'Mở video trên YouTube (máy tính) rồi mới bấm nút này.\');return}\nconst vid=new URLSearchParams(location.search).get(\'v\');if(!vid){alert(\'Mở trang xem video trước rồi bấm nút này.\');return}\nlet L=[];\ntry{const pr=window.ytInitialPlayerResponse;let tr=pr&&pr.videoDetails&&pr.videoDetails.videoId===vid&&pr.captions?pr.captions.playerCaptionsTracklistRenderer.captionTracks:null;\nif(!tr){const h=await(await fetch(\'/watch?v=\'+vid)).text();const m=h.match(/"captionTracks":(\\[.*?\\])/);if(m)tr=JSON.parse(m[1])}\ntr=tr||[];const t=tr.find(x=>/^en/.test(x.languageCode)&&x.kind!==\'asr\')||tr.find(x=>/^en/.test(x.languageCode));\nif(t){const j=await(await fetch(t.baseUrl+\'&fmt=json3\')).json();L=(j.events||[]).filter(e=>e.segs).map(e=>[e.tStartMs/1000,e.segs.map(x=>x.utf8).join(\'\').replace(/\\s+/g,\' \').trim()]).filter(x=>x[1])}}catch(e){}\nif(!L.length){const Q=\'ytd-transcript-segment-renderer,transcript-segment-view-model\';let sg=document.querySelectorAll(Q);\nif(!sg.length){const b=document.querySelector(\'ytd-video-description-transcript-section-renderer button\')||[...document.querySelectorAll(\'button\')].find(x=>/transcript|bản chép lời/i.test(x.textContent));\nif(b){b.click();for(let i=0;i<40&&!document.querySelectorAll(Q).length;i++)await ngu(300)}sg=document.querySelectorAll(Q)}\nL=[...sg].map(x=>{const p=x.innerText.split(\'\\n\').map(y=>y.trim()).filter(Boolean);const k=p.findIndex(y=>/^\\d+(:\\d\\d)+$/.test(y));if(k<0)return null;const tx=p.filter((y,i)=>i!==k&&!/^\\d+\\s*(giây|phút|seconds?|minutes?)/i.test(y)).join(\' \');return [p[k].split(\':\').reduce((a,b)=>a*60+ +b,0),tx]}).filter(x=>x&&x[1])}\nif(!L.length){alert(\'Video này chưa lấy được phụ đề tiếng Anh. Thử video khác có phụ đề (CC).\');return}\nconst pd=L.map(([a,b])=>Math.floor(a/60)+\':\'+String(Math.floor(a%60)).padStart(2,\'0\')+\'\\n\'+b).join(\'\\n\');\nconst ti=document.title.replace(/^\\(\\d+\\)\\s*/,\'\').replace(/ - YouTube$/,\'\');\nwindow.open(SITE+\'#nhap=\'+encodeURIComponent(JSON.stringify({v:vid,t:ti,pd})),\'_blank\')})();';
 function theBai(b,cuaToi){
   const t=el('div','the');const img=el('img');img.src='https://i.ytimg.com/vi/'+b.vid+'/mqdefault.jpg';img.alt='';t.append(img);
   const nd=el('div','nd');nd.append(el('b','',b.title||'Bài không tên'),el('span','goiy',b.cues.length+' câu'));
@@ -302,6 +304,10 @@ function veNha(){
   const m=$('#main');m.innerHTML='';
   const gt=el('div','pan');gt.innerHTML='<h2>Cách dùng</h2><p style="margin:0">Giáo viên bấm <b>＋ Tạo bài mới</b>, dán link YouTube và bản chép lời, rồi <b>Chép link</b> gửi học sinh. Học sinh mở link: xem video có phụ đề Anh – Việt, luyện <b>Shadowing</b> (nghe – nói theo – máy chấm điểm), <b>Chính tả</b> và <b>Điền từ</b>, xong thì gửi kết quả cho cô.</p>';
   m.append(gt);
+  const bm=el('div','pan');bm.style.marginTop='14px';bm.innerHTML='<h2>🔖 Nút lấy phụ đề tự động (cho giáo viên, làm 1 lần)</h2><ol style="margin:0 0 8px"><li>Trên máy tính, bấm <b>Ctrl+Shift+B</b> để hiện thanh dấu trang.</li><li><b>Kéo nút vàng bên dưới</b> thả lên thanh dấu trang.</li><li>Sau này mở video YouTube bất kỳ, bấm nút <b>Lấy phụ đề</b> trên thanh dấu trang: trang này tự mở, tự điền link, phụ đề và tự dịch.</li></ol>';
+  const a=document.createElement('a');a.className='nut';a.style.cssText='background:#ffd766;border-color:#e0b400;color:#3a2c00';a.textContent='📥 Lấy phụ đề';
+  a.href='javascript:'+encodeURIComponent(BOOKMARK.replace('__SITE__',location.origin+location.pathname));a.onclick=e=>{e.preventDefault();bao('Kéo nút này thả lên thanh dấu trang, đừng bấm ở đây nhé.',3500)};
+  bm.append(a);m.append(bm);
   if(baiCo.length){m.append(el('h2','','Bài của cô')).style.marginTop='18px';const g=el('div','luoi');baiCo.forEach(b=>g.append(theBai(b,false)));m.append(g)}
   const ds=thuVien();const h=el('h2','',ds.length?'Bài trên máy này':'Chưa có bài nào trên máy này');h.style.marginTop='18px';m.append(h);
   if(ds.length){const g=el('div','luoi');ds.forEach(b=>g.append(theBai(b,true)));m.append(g)}
@@ -313,7 +319,7 @@ function veNha(){
 }
 
 /* ================== tạo / sửa bài ================== */
-function veTao(cu){
+function veTao(cu,nhap){
   const m=$('#main');m.innerHTML='';const w=el('div','pan');m.append(w);
   w.append(el('h2','',cu?'Sửa bài':'Tạo bài mới'));
   const ten=el('input');ten.id='ten';ten.placeholder='VD: Unit 4 – My birthday party';ten.value=cu?cu.title:'';
@@ -328,6 +334,7 @@ function veTao(cu){
   const kq=el('div');kq.style.marginTop='14px';m.append(kq);
   let cues=cu?cu.cues.map(x=>({...x})):[];
   if(cu)veBang();
+  if(nhap){ten.value=nhap.t||'';link.value='https://youtu.be/'+nhap.v;pd.value=nhap.pd||'';setTimeout(xuLy,100)}
   async function xuLy(){
     const vid=idVideo(link.value);if(!vid){bao('Link YouTube chưa đúng.');link.focus();return}
     const c=tachPhuDe(pd.value);if(!c.length){bao('Chưa có bản chép lời.');pd.focus();return}
