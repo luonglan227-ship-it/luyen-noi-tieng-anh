@@ -364,15 +364,38 @@ $('#nut-tao').onclick=()=>{location.hash='tao'};
 
 function xuatThuVien(){const ds=[...baiCo.filter(x=>!thuVien().some(y=>y.id===x.id)),...thuVien()];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lessons:ds})],{type:'application/json'}));a.download='lessons.json';document.body.append(a);a.click();a.remove()}
+/* ---- tự đăng bài lên GitHub (chỉ máy giáo viên đã kết nối) ---- */
+const ghKho=()=>{const o=location.hostname.match(/^([\w-]+)\.github\.io$/);const r=location.pathname.split('/').filter(Boolean)[0];return o&&r?{o:o[1],r}:null};
+const ghToken=()=>LS.get('sh-gh','');
+async function ghLessons(capNhat){
+  const k=ghKho(),tk=ghToken();if(!k||!tk)throw new Error('chua-ket-noi');
+  const url='https://api.github.com/repos/'+k.o+'/'+k.r+'/contents/lessons.json',H={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
+  for(let lan=0;lan<3;lan++){
+    const g=await fetch(url+'?t='+Date.now(),{headers:H,cache:'no-store'});let sha,ds=[];
+    if(g.status===401||g.status===403)throw new Error('token');
+    if(g.ok){const j=await g.json();sha=j.sha;try{ds=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))).lessons||[]}catch(_){ds=[]}}
+    ds=capNhat(ds);const noi=JSON.stringify({lessons:ds});
+    const r=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify({message:'Cap nhat bai',content:(x=>x.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-x.length%4)%4))(b64(new TextEncoder().encode(noi))),sha})});
+    if(r.ok){baiCo=ds;return true}
+    if(r.status===401||r.status===403)throw new Error('token');
+    if(r.status!==409&&r.status!==422)throw new Error('loi '+r.status)}
+  throw new Error('xung dot')}
+async function dangLen(ds,caNhom){ // ds: các bài cần đưa lên; caNhom: thay cả nhóm phần cũ
+  const ids=new Set(ds.map(x=>x.id)),nhoms=new Set(ds.map(x=>x.nhom).filter(Boolean));
+  return ghLessons(cu=>[...cu.filter(x=>!ids.has(x.id)&&!(caNhom&&x.nhom&&nhoms.has(x.nhom))),...ds])}
+async function goKhoiWeb(id){return ghLessons(cu=>cu.filter(x=>x.id!==id))}
+function baoLoiGH(e){bao(e.message==='token'?'Mã kết nối GitHub sai hoặc hết hạn. Vào trang chủ, mục "Kết nối GitHub" để dán mã mới.':e.message==='chua-ket-noi'?'':'Chưa đăng lên được ('+e.message+'). Thử lại sau nhé.',5000)}
 /* ================== trang chủ ================== */
 const BOOKMARK='(async()=>{const SITE=\'__SITE__\';const ngu=ms=>new Promise(r=>setTimeout(r,ms));\nif(!/youtube\\.com$/.test(location.hostname)){alert(\'Mở video trên YouTube (máy tính) rồi mới bấm nút này.\');return}\nconst vid=new URLSearchParams(location.search).get(\'v\');if(!vid){alert(\'Mở trang xem video trước rồi bấm nút này.\');return}\nconst tim=(o,k,out=[])=>{if(o&&typeof o===\'object\'){if(k in o)out.push(o[k]);for(const x in o)tim(o[x],k,out)}return out};\nlet L=[],html=null;const layHtml=async()=>html||(html=await(await fetch(\'/watch?v=\'+vid,{credentials:\'include\'})).text());\ntry{let par=null;const d=window.ytInitialData;\nif(d&&JSON.stringify(d).includes(vid))par=(tim(d,\'getTranscriptEndpoint\')[0]||{}).params;\nif(!par){const m=(await layHtml()).match(/"getTranscriptEndpoint":\\{"params":"([^"]+)"/);if(m)par=m[1]}\nif(par&&window.ytcfg){const r=await fetch(\'/youtubei/v1/get_transcript?prettyPrint=false&key=\'+ytcfg.get(\'INNERTUBE_API_KEY\'),{method:\'POST\',credentials:\'include\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({context:ytcfg.get(\'INNERTUBE_CONTEXT\'),params:par})});\nconst j=await r.json();L=tim(j,\'transcriptSegmentRenderer\').map(x=>[+x.startMs/1000,+x.endMs/1000,(x.snippet&&x.snippet.runs||[]).map(y=>y.text).join(\'\').replace(/\\s+/g,\' \').trim()]).filter(x=>x[2])}}catch(e){console.warn(e)}\nif(!L.length){try{const pr=window.ytInitialPlayerResponse;let tr=pr&&pr.videoDetails&&pr.videoDetails.videoId===vid&&pr.captions?pr.captions.playerCaptionsTracklistRenderer.captionTracks:null;\nif(!tr){const m=(await layHtml()).match(/"captionTracks":(\\[.*?\\])/);if(m)tr=JSON.parse(m[1])}\ntr=tr||[];const t=tr.find(x=>/^en/.test(x.languageCode)&&x.kind!==\'asr\')||tr.find(x=>/^en/.test(x.languageCode));\nif(t){const j=await(await fetch(t.baseUrl+\'&fmt=json3\')).json();L=(j.events||[]).filter(e=>e.segs).map(e=>[e.tStartMs/1000,(e.tStartMs+(e.dDurationMs||0))/1000,e.segs.map(x=>x.utf8).join(\'\').replace(/\\s+/g,\' \').trim()]).filter(x=>x[2])}}catch(e){}}\nif(!L.length){const Q=\'ytd-transcript-segment-renderer,transcript-segment-view-model\';let sg=document.querySelectorAll(Q);\nif(!sg.length){const ex=document.querySelector(\'#description-inline-expander #expand,tp-yt-paper-button#expand\');if(ex)ex.click();await ngu(500);\nconst b=document.querySelector(\'ytd-video-description-transcript-section-renderer button\')||[...document.querySelectorAll(\'button,yt-button-shape button\')].find(x=>/show transcript|transcript|bản chép lời/i.test(x.textContent+\' \'+(x.getAttribute(\'aria-label\')||\'\')));\nif(b){b.click();for(let i=0;i<40&&!document.querySelectorAll(Q).length;i++)await ngu(300)}sg=document.querySelectorAll(Q)}\nL=[...sg].map(x=>{const p=x.innerText.split(\'\\n\').map(y=>y.trim()).filter(Boolean);const k=p.findIndex(y=>/^\\d+(:\\d\\d)+$/.test(y));if(k<0)return null;const tx=p.filter((y,i)=>i!==k&&!/^\\d+\\s*(giây|phút|seconds?|minutes?)/i.test(y)).join(\' \');return [p[k].split(\':\').reduce((a,b)=>a*60+ +b,0),0,tx]}).filter(x=>x&&x[2])}\nif(!L.length){alert(\'Video này chưa lấy được phụ đề. Kiểm tra video có phụ đề (nút CC) không. Nếu có, mở "Hiện bản chép lời" rồi bấm lại nút này.\');return}\nconst ft=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=Math.floor(t%60),ms=Math.round((t%1)*1000);return [h,m,x].map(v=>String(v).padStart(2,\'0\')).join(\':\')+\',\'+String(Math.min(999,ms)).padStart(3,\'0\')};\nL.forEach((x,i)=>{if(!(x[1]>x[0]))x[1]=L[i+1]?L[i+1][0]:x[0]+3});\nconst pd=L.map((x,i)=>(i+1)+\'\\n\'+ft(x[0])+\' --> \'+ft(x[1])+\'\\n\'+x[2]).join(\'\\n\\n\');\nconst ti=document.title.replace(/^\\(\\d+\\)\\s*/,\'\').replace(/ - YouTube$/,\'\');\nwindow.open(SITE+\'#nhap=\'+encodeURIComponent(JSON.stringify({v:vid,t:ti,pd})),\'_blank\')})();';
 function theBai(b,cuaToi){
   const t=el('div','the');const img=el('img');img.src='https://i.ytimg.com/vi/'+b.vid+'/mqdefault.jpg';img.alt='';t.append(img);
-  const nd=el('div','nd');nd.append(el('b','',b.title||'Bài không tên'),el('span','goiy',b.cues.length+' câu · '+(coTrenWeb(b)?'✅ link ngắn':'link dài (chưa đưa lên mục Bài của cô)')));
+  const nd=el('div','nd');nd.append(el('b','',b.title||'Bài không tên'),el('span','goiy',b.cues.length+' câu'+((ghToken()||thuVien().length)?' · '+(coTrenWeb(b)?'✅ đã có trên trang học sinh':'chưa có trên trang học sinh'):'')));
   const h=el('div','hang');h.append(nut('▶ Học','chinh',()=>{location.hash='bai='+encodeURIComponent(b.id)}));
   h.append(nut('🔗 Chép link','',async()=>{const u=await linkBai(b);try{await navigator.clipboard.writeText(u);bao('Đã chép link bài. Dán vào Zalo gửi học sinh.')}catch(_){prompt('Link bài:',u)}}));
+  if(!cuaToi&&ghToken()){h.append(nut('🗑','',async()=>{if(confirm('Gỡ bài "'+b.title+'" khỏi trang học sinh?')){try{await goKhoiWeb(b.id);bao('Đã gỡ.')}catch(e){baoLoiGH(e)}veNha()}}))}
   if(cuaToi){h.append(nut('✏️ Sửa','',()=>{location.hash='sua='+encodeURIComponent(b.id)}),
-    nut('🗑','',()=>{if(confirm('Xóa bài "'+b.title+'" khỏi máy này?')){LS.set('sh-thuvien',thuVien().filter(x=>x.id!==b.id));veNha()}}))}
+    nut('🗑','',async()=>{if(confirm('Xóa bài "'+b.title+'"?'+(ghToken()&&baiCo.some(x=>x.id===b.id)?' Bài cũng bị gỡ khỏi trang của học sinh.':''))){LS.set('sh-thuvien',thuVien().filter(x=>x.id!==b.id));
+      if(ghToken()&&baiCo.some(x=>x.id===b.id)){try{await goKhoiWeb(b.id);bao('Đã xóa và gỡ khỏi trang học sinh.')}catch(e){baoLoiGH(e)}}veNha()}}))}
   nd.append(h);t.append(nd);return t}
 function veNha(){
   const m=$('#main');m.innerHTML='';
@@ -382,18 +405,34 @@ function veNha(){
   const a=document.createElement('a');a.className='nut';a.style.cssText='background:#ffd766;border-color:#e0b400;color:#3a2c00';a.textContent='📥 Lấy phụ đề';
   a.href='javascript:'+encodeURIComponent(BOOKMARK.replace('__SITE__',location.origin+location.pathname));a.onclick=e=>{e.preventDefault();bao('Kéo nút này thả lên thanh dấu trang, đừng bấm ở đây nhé.',3500)};
   bm.append(a);m.append(bm);
-  if(baiCo.length){{const hh=el('h2','','Bài của cô');hh.style.marginTop='18px';m.append(hh)}const g=el('div','luoi');baiCo.forEach(b=>g.append(theBai(b,false)));m.append(g)}
+  if(baiCo.length){{const hh=el('h2','','Bài của cô');hh.style.marginTop='18px';hh.dataset.hs=1;m.append(hh)}const g=el('div','luoi');g.dataset.hs=1;baiCo.forEach(b=>g.append(theBai(b,false)));m.append(g)}
   const ds=thuVien();const h=el('h2','',ds.length?'Bài trên máy này':'Chưa có bài nào trên máy này');h.style.marginTop='18px';m.append(h);
   if(ds.length){const g=el('div','luoi');ds.forEach(b=>g.append(theBai(b,true)));m.append(g)}
   const chua=thuVien().filter(b=>!coTrenWeb(b));
-  if(chua.length){const o=el('div','canh');o.style.marginTop='16px';o.innerHTML='<b>'+chua.length+' bài đang có link dài.</b> Muốn link ngắn gửi học sinh: bấm nút dưới (máy tải về file <b>lessons.json</b>), rồi bấm đúp <b>Cap-nhat-trang.bat</b>. Khoảng 2 phút sau, bấm <b>🔗 Chép link</b> sẽ ra link ngắn.';
+  if(chua.length&&ghToken()){const o=el('div','canh');o.style.marginTop='16px';o.append(el('b','',chua.length+' bài chưa có trên trang học sinh. '));
+    const n=nut('📤 Đăng lên trang học sinh','chinh',async()=>{n.disabled=true;n.textContent='Đang đăng…';try{await dangLen(chua);bao('Đã đăng. Khoảng 1 phút sau học sinh thấy bài.',4000)}catch(e){baoLoiGH(e)}veNha()});o.append(n);m.append(o)}
+  else if(chua.length){const o=el('div','canh');o.style.marginTop='16px';o.innerHTML='<b>'+chua.length+' bài đang có link dài.</b> Muốn link ngắn gửi học sinh: bấm nút dưới (máy tải về file <b>lessons.json</b>), rồi bấm đúp <b>Cap-nhat-trang.bat</b>. Khoảng 2 phút sau, bấm <b>🔗 Chép link</b> sẽ ra link ngắn.';
     const n=nut('📌 Tạo link ngắn cho các bài','chinh',xuatThuVien);n.style.marginTop='8px';o.append(el('br'),n);m.append(o)}
+  if(ghKho()){const kn=el('details','pan');kn.style.marginTop='16px';if(!ghToken())kn.open=true;
+    kn.innerHTML='<summary style="cursor:pointer;font-weight:700">'+(ghToken()?'🔑 Đã kết nối GitHub: lưu bài là tự lên trang học sinh':'🔑 Kết nối GitHub (làm 1 lần): lưu bài là học sinh thấy ngay, không cần chạy file .bat')+'</summary>'+
+     '<ol style="margin:8px 0"><li>Bấm link: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">tạo mã GitHub</a> (đăng nhập GitHub nếu được hỏi).</li><li><b>Token name</b>: gõ <i>trang luyen noi</i>. <b>Expiration</b>: chọn <i>No expiration</i> (hoặc 1 năm).</li><li><b>Repository access</b>: chọn <i>Only select repositories</i> → chọn <b>'+ghKho().r+'</b>.</li><li><b>Permissions → Repository permissions → Contents</b>: chọn <b>Read and write</b>.</li><li>Kéo xuống bấm <b>Generate token</b>, bấm nút copy mã (bắt đầu bằng <i>github_pat_</i>), dán vào ô dưới.</li></ol>';
+    const o=el('input');o.type='password';o.placeholder='github_pat_...';o.value=ghToken();o.setAttribute('aria-label','Mã GitHub');o.autocomplete='off';
+    const hh=el('div','hang');hh.style.marginTop='6px';
+    hh.append(nut('Lưu mã','chinh',async()=>{const v=o.value.trim();LS.set('sh-gh',v);if(!v){bao('Đã bỏ kết nối.');veNha();return}
+      try{await ghLessons(ds=>ds);bao('Kết nối thành công! Từ giờ lưu bài là tự lên trang học sinh.',4500)}catch(e){LS.set('sh-gh','');bao(e.message==='token'?'Mã chưa đúng hoặc chưa cấp quyền Contents: Read and write.':'Chưa kết nối được: '+e.message,5000)}veNha()}),
+      nut('Bỏ kết nối','',()=>{LS.set('sh-gh','');veNha()}));
+    kn.append(o,hh,el('p','goiy','Mã chỉ lưu trên máy này. Đừng kết nối trên máy dùng chung.'));m.append(kn)}
   const sl=el('div','hang');sl.style.marginTop='18px';
   sl.append(nut('⬇ Sao lưu thư viện (lessons.json)','',()=>{xuatThuVien()}));
   if(false)sl.append(nut('','',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lessons:[...baiCo.filter(x=>!thuVien().some(y=>y.id===x.id)),...thuVien()]},null,1)],{type:'application/json'}));a.download='lessons.json';a.click()}));
   const nhap=el('input');nhap.type='file';nhap.accept='.json';nhap.hidden=true;nhap.onchange=async()=>{try{const j=JSON.parse(await nhap.files[0].text());(j.lessons||[]).forEach(luuBai);bao('Đã nhập '+(j.lessons||[]).length+' bài.');veNha()}catch(_){bao('File không đúng.')}};
   sl.append(nut('⬆ Nhập thư viện','',()=>nhap.click()),nhap);
   m.append(sl,el('p','goiy','Muốn bài hiện cho mọi học sinh trong mục "Bài của cô": bấm Sao lưu, chép file lessons.json vào thư mục trang rồi chạy Cap-nhat-trang.bat.'));
+  const gv=!!(ghToken()||thuVien().length);$('#nut-tao').hidden=!gv;
+  if(!gv){const tao=nut('＋ Tạo bài mới','',()=>{location.hash='tao'});const det=el('details','pan');det.style.marginTop='24px';det.innerHTML='<summary style="cursor:pointer;font-weight:700">👩‍🏫 Dành cho giáo viên</summary>';
+    [...m.children].filter(x=>!x.dataset.hs).forEach(x=>det.append(x));det.insertBefore(tao,det.children[1]);tao.style.margin='10px 0';
+    const dau=el('div','');dau.innerHTML='<h2 style="font-size:26px;margin:4px 0">Chọn bài để luyện nói 🎧</h2><p class="goiy" style="margin:0 0 8px">Bấm <b>▶ Học</b> ở bài cô giao. Mở bằng Safari hoặc Chrome để video không bị bung toàn màn hình.</p>';
+    m.prepend(dau);if(!baiCo.length)dau.append(el('p','canh','Cô chưa đăng bài nào. Em quay lại sau nhé.'));m.append(det)}
 }
 
 /* ================== tạo / sửa bài ================== */
@@ -458,9 +497,9 @@ function veTao(cu,nhap){
       if(ck.checked){const ps=chiaPhan(sach,+sp.value*60);if(ps.length>1){const goc=cu?(cu.nhom||cu.id):maMoi();
         if(cu)LS.set('sh-thuvien',thuVien().filter(x=>x.id!==cu.id&&x.nhom!==goc));
         const ds=ps.map((cs,k)=>({id:goc+'-p'+(k+1),title:tenB.replace(/\s*–\s*Phần \d+\/\d+$/,'')+' – Phần '+(k+1)+'/'+ps.length,vid:vidB,cues:cs,nhom:goc,phan:k+1,tong:ps.length}));
-        ds.slice().reverse().forEach(luuBai);bao('Đã chia thành '+ds.length+' phần. Mỗi phần có link riêng ở trang chủ.',4500);location.hash='bai='+encodeURIComponent(ds[0].id);return}}
+        ds.slice().reverse().forEach(luuBai);if(ghToken()){bao('Đang đăng '+ds.length+' phần lên trang học sinh…',8000);try{await dangLen(ds,true);bao('Đã chia '+ds.length+' phần và đăng lên trang học sinh.',4500)}catch(e){baoLoiGH(e)}}else bao('Đã chia thành '+ds.length+' phần. Mỗi phần có link riêng ở trang chủ.',4500);location.hash='bai='+encodeURIComponent(ds[0].id);return}}
       const b={id:cu?cu.id:maMoi(),title:tenB,vid:vidB,cues:sach};if(cu&&cu.nhom){b.nhom=cu.nhom;b.phan=cu.phan;b.tong=cu.tong}
-      luuBai(b);const u=await linkBai(b);try{await navigator.clipboard.writeText(u);bao(coTrenWeb(b)?'Đã lưu và chép link bài.':'Đã lưu và chép link (dài). Muốn link ngắn: về trang chủ bấm "📌 Tạo link ngắn".',5000)}catch(_){prompt('Link bài:',u)}
+      luuBai(b);if(ghToken()){bao('Đang đăng lên trang học sinh…',8000);try{await dangLen([b])}catch(e){baoLoiGH(e)}}const u=await linkBai(b);try{await navigator.clipboard.writeText(u);bao(coTrenWeb(b)?'Đã lưu, đăng lên trang học sinh và chép link ngắn. Khoảng 1 phút sau link chạy được.':'Đã lưu và chép link (dài). Muốn link ngắn: về trang chủ bấm "📌 Tạo link ngắn".',5000)}catch(_){prompt('Link bài:',u)}
       location.hash='bai='+encodeURIComponent(b.id)}));
     p.append(luu)}
   function sapGio(){cues.forEach((c,i)=>{const n=cues[i+1];if(n&&n.s!=null&&c.s!=null&&(c.e==null||c.e<=c.s||c.e>n.s+0.01))c.e=n.s});}
