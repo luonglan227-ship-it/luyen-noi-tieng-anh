@@ -328,10 +328,10 @@ async function chamNoi(mau,ketqua,tienDo){
 let YTsan=null;
 function napYT(){if(YTsan)return YTsan;YTsan=new Promise(r=>{window.onYouTubeIframeAPIReady=()=>r(window.YT);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)});return YTsan}
 let player=null,hen=null,dungLuc=null,khiCapNhat=null,hetDoan=0;
-async function taoPlayer(host,vid){
+async function taoPlayer(host,vid,batDau){
   const YT=await napYT();if(player){try{player.destroy()}catch(_){}}
   const d=el('div');host.innerHTML='';host.append(d);
-  return new Promise(r=>{player=new YT.Player(d,{videoId:vid,playerVars:{playsinline:1,fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3},
+  return new Promise(r=>{player=new YT.Player(d,{videoId:vid,playerVars:{start:Math.floor(batDau||0),playsinline:1,fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3},
     events:{onReady:()=>r(player)}});
     clearInterval(hen);hen=setInterval(()=>{if(!player||!player.getCurrentTime)return;const t=player.getCurrentTime();
       if(dungLuc!=null&&t>=dungLuc){player.pauseVideo();dungLuc=null;hetDoan=Date.now()}khiCapNhat&&khiCapNhat(t)},80)})}
@@ -342,7 +342,9 @@ const thuVien=()=>LS.get('sh-thuvien',[]);
 function luuBai(b){const ds=thuVien().filter(x=>x.id!==b.id);ds.unshift(b);LS.set('sh-thuvien',ds)}
 let baiCo=[];
 async function napBaiCo(){try{const r=await fetch('lessons.json',{cache:'no-store'});if(r.ok){const j=await r.json();baiCo=j.lessons||[]}}catch(_){} }
-async function linkBai(b){return location.origin+location.pathname+'#b='+await nen({t:b.title,v:b.vid,c:b.cues.map(c=>[c.s,c.e,c.en,c.vi||''])})}
+const coTrenWeb=b=>baiCo.some(x=>x.id===b.id&&JSON.stringify(x.cues)===JSON.stringify(b.cues));
+const linkNgan=b=>location.origin+location.pathname+'#bai='+encodeURIComponent(b.id);
+async function linkBai(b){if(coTrenWeb(b))return linkNgan(b);return location.origin+location.pathname+'#b='+await nen({t:b.title,v:b.vid,c:b.cues.map(c=>[c.s,c.e,c.en,c.vi||''])})}
 function bungBai(o){return {id:'L'+o.v+'_'+(o.t||'').length,title:o.t,vid:o.v,cues:o.c.map(x=>({s:x[0],e:x[1],en:x[2],vi:x[3]}))}}
 const tenHS=()=>LS.get('sh-ten','');
 
@@ -360,11 +362,13 @@ addEventListener('hashchange',dinhTuyen);
 $('#ve-nha').onclick=()=>{location.hash=''};
 $('#nut-tao').onclick=()=>{location.hash='tao'};
 
+function xuatThuVien(){const ds=[...baiCo.filter(x=>!thuVien().some(y=>y.id===x.id)),...thuVien()];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lessons:ds})],{type:'application/json'}));a.download='lessons.json';document.body.append(a);a.click();a.remove()}
 /* ================== trang chủ ================== */
 const BOOKMARK='(async()=>{const SITE=\'__SITE__\';const ngu=ms=>new Promise(r=>setTimeout(r,ms));\nif(!/youtube\\.com$/.test(location.hostname)){alert(\'Mở video trên YouTube (máy tính) rồi mới bấm nút này.\');return}\nconst vid=new URLSearchParams(location.search).get(\'v\');if(!vid){alert(\'Mở trang xem video trước rồi bấm nút này.\');return}\nconst tim=(o,k,out=[])=>{if(o&&typeof o===\'object\'){if(k in o)out.push(o[k]);for(const x in o)tim(o[x],k,out)}return out};\nlet L=[],html=null;const layHtml=async()=>html||(html=await(await fetch(\'/watch?v=\'+vid,{credentials:\'include\'})).text());\ntry{let par=null;const d=window.ytInitialData;\nif(d&&JSON.stringify(d).includes(vid))par=(tim(d,\'getTranscriptEndpoint\')[0]||{}).params;\nif(!par){const m=(await layHtml()).match(/"getTranscriptEndpoint":\\{"params":"([^"]+)"/);if(m)par=m[1]}\nif(par&&window.ytcfg){const r=await fetch(\'/youtubei/v1/get_transcript?prettyPrint=false&key=\'+ytcfg.get(\'INNERTUBE_API_KEY\'),{method:\'POST\',credentials:\'include\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({context:ytcfg.get(\'INNERTUBE_CONTEXT\'),params:par})});\nconst j=await r.json();L=tim(j,\'transcriptSegmentRenderer\').map(x=>[+x.startMs/1000,+x.endMs/1000,(x.snippet&&x.snippet.runs||[]).map(y=>y.text).join(\'\').replace(/\\s+/g,\' \').trim()]).filter(x=>x[2])}}catch(e){console.warn(e)}\nif(!L.length){try{const pr=window.ytInitialPlayerResponse;let tr=pr&&pr.videoDetails&&pr.videoDetails.videoId===vid&&pr.captions?pr.captions.playerCaptionsTracklistRenderer.captionTracks:null;\nif(!tr){const m=(await layHtml()).match(/"captionTracks":(\\[.*?\\])/);if(m)tr=JSON.parse(m[1])}\ntr=tr||[];const t=tr.find(x=>/^en/.test(x.languageCode)&&x.kind!==\'asr\')||tr.find(x=>/^en/.test(x.languageCode));\nif(t){const j=await(await fetch(t.baseUrl+\'&fmt=json3\')).json();L=(j.events||[]).filter(e=>e.segs).map(e=>[e.tStartMs/1000,(e.tStartMs+(e.dDurationMs||0))/1000,e.segs.map(x=>x.utf8).join(\'\').replace(/\\s+/g,\' \').trim()]).filter(x=>x[2])}}catch(e){}}\nif(!L.length){const Q=\'ytd-transcript-segment-renderer,transcript-segment-view-model\';let sg=document.querySelectorAll(Q);\nif(!sg.length){const ex=document.querySelector(\'#description-inline-expander #expand,tp-yt-paper-button#expand\');if(ex)ex.click();await ngu(500);\nconst b=document.querySelector(\'ytd-video-description-transcript-section-renderer button\')||[...document.querySelectorAll(\'button,yt-button-shape button\')].find(x=>/show transcript|transcript|bản chép lời/i.test(x.textContent+\' \'+(x.getAttribute(\'aria-label\')||\'\')));\nif(b){b.click();for(let i=0;i<40&&!document.querySelectorAll(Q).length;i++)await ngu(300)}sg=document.querySelectorAll(Q)}\nL=[...sg].map(x=>{const p=x.innerText.split(\'\\n\').map(y=>y.trim()).filter(Boolean);const k=p.findIndex(y=>/^\\d+(:\\d\\d)+$/.test(y));if(k<0)return null;const tx=p.filter((y,i)=>i!==k&&!/^\\d+\\s*(giây|phút|seconds?|minutes?)/i.test(y)).join(\' \');return [p[k].split(\':\').reduce((a,b)=>a*60+ +b,0),0,tx]}).filter(x=>x&&x[2])}\nif(!L.length){alert(\'Video này chưa lấy được phụ đề. Kiểm tra video có phụ đề (nút CC) không. Nếu có, mở "Hiện bản chép lời" rồi bấm lại nút này.\');return}\nconst ft=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=Math.floor(t%60),ms=Math.round((t%1)*1000);return [h,m,x].map(v=>String(v).padStart(2,\'0\')).join(\':\')+\',\'+String(Math.min(999,ms)).padStart(3,\'0\')};\nL.forEach((x,i)=>{if(!(x[1]>x[0]))x[1]=L[i+1]?L[i+1][0]:x[0]+3});\nconst pd=L.map((x,i)=>(i+1)+\'\\n\'+ft(x[0])+\' --> \'+ft(x[1])+\'\\n\'+x[2]).join(\'\\n\\n\');\nconst ti=document.title.replace(/^\\(\\d+\\)\\s*/,\'\').replace(/ - YouTube$/,\'\');\nwindow.open(SITE+\'#nhap=\'+encodeURIComponent(JSON.stringify({v:vid,t:ti,pd})),\'_blank\')})();';
 function theBai(b,cuaToi){
   const t=el('div','the');const img=el('img');img.src='https://i.ytimg.com/vi/'+b.vid+'/mqdefault.jpg';img.alt='';t.append(img);
-  const nd=el('div','nd');nd.append(el('b','',b.title||'Bài không tên'),el('span','goiy',b.cues.length+' câu'));
+  const nd=el('div','nd');nd.append(el('b','',b.title||'Bài không tên'),el('span','goiy',b.cues.length+' câu · '+(coTrenWeb(b)?'✅ link ngắn':'link dài (chưa đưa lên mục Bài của cô)')));
   const h=el('div','hang');h.append(nut('▶ Học','chinh',()=>{location.hash='bai='+encodeURIComponent(b.id)}));
   h.append(nut('🔗 Chép link','',async()=>{const u=await linkBai(b);try{await navigator.clipboard.writeText(u);bao('Đã chép link bài. Dán vào Zalo gửi học sinh.')}catch(_){prompt('Link bài:',u)}}));
   if(cuaToi){h.append(nut('✏️ Sửa','',()=>{location.hash='sua='+encodeURIComponent(b.id)}),
@@ -378,11 +382,15 @@ function veNha(){
   const a=document.createElement('a');a.className='nut';a.style.cssText='background:#ffd766;border-color:#e0b400;color:#3a2c00';a.textContent='📥 Lấy phụ đề';
   a.href='javascript:'+encodeURIComponent(BOOKMARK.replace('__SITE__',location.origin+location.pathname));a.onclick=e=>{e.preventDefault();bao('Kéo nút này thả lên thanh dấu trang, đừng bấm ở đây nhé.',3500)};
   bm.append(a);m.append(bm);
-  if(baiCo.length){m.append(el('h2','','Bài của cô')).style.marginTop='18px';const g=el('div','luoi');baiCo.forEach(b=>g.append(theBai(b,false)));m.append(g)}
+  if(baiCo.length){{const hh=el('h2','','Bài của cô');hh.style.marginTop='18px';m.append(hh)}const g=el('div','luoi');baiCo.forEach(b=>g.append(theBai(b,false)));m.append(g)}
   const ds=thuVien();const h=el('h2','',ds.length?'Bài trên máy này':'Chưa có bài nào trên máy này');h.style.marginTop='18px';m.append(h);
   if(ds.length){const g=el('div','luoi');ds.forEach(b=>g.append(theBai(b,true)));m.append(g)}
+  const chua=thuVien().filter(b=>!coTrenWeb(b));
+  if(chua.length){const o=el('div','canh');o.style.marginTop='16px';o.innerHTML='<b>'+chua.length+' bài đang có link dài.</b> Muốn link ngắn gửi học sinh: bấm nút dưới (máy tải về file <b>lessons.json</b>), rồi bấm đúp <b>Cap-nhat-trang.bat</b>. Khoảng 2 phút sau, bấm <b>🔗 Chép link</b> sẽ ra link ngắn.';
+    const n=nut('📌 Tạo link ngắn cho các bài','chinh',xuatThuVien);n.style.marginTop='8px';o.append(el('br'),n);m.append(o)}
   const sl=el('div','hang');sl.style.marginTop='18px';
-  sl.append(nut('⬇ Sao lưu thư viện (lessons.json)','',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lessons:[...baiCo.filter(x=>!thuVien().some(y=>y.id===x.id)),...thuVien()]},null,1)],{type:'application/json'}));a.download='lessons.json';a.click()}));
+  sl.append(nut('⬇ Sao lưu thư viện (lessons.json)','',()=>{xuatThuVien()}));
+  if(false)sl.append(nut('','',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lessons:[...baiCo.filter(x=>!thuVien().some(y=>y.id===x.id)),...thuVien()]},null,1)],{type:'application/json'}));a.download='lessons.json';a.click()}));
   const nhap=el('input');nhap.type='file';nhap.accept='.json';nhap.hidden=true;nhap.onchange=async()=>{try{const j=JSON.parse(await nhap.files[0].text());(j.lessons||[]).forEach(luuBai);bao('Đã nhập '+(j.lessons||[]).length+' bài.');veNha()}catch(_){bao('File không đúng.')}};
   sl.append(nut('⬆ Nhập thư viện','',()=>nhap.click()),nhap);
   m.append(sl,el('p','goiy','Muốn bài hiện cho mọi học sinh trong mục "Bài của cô": bấm Sao lưu, chép file lessons.json vào thư mục trang rồi chạy Cap-nhat-trang.bat.'));
@@ -434,11 +442,25 @@ function veTao(cu,nhap){
       const bD=nut('↻','',async()=>{bD.disabled=true;const v=await dich([en.value]);c.vi=v[0]||c.vi;vi.value=c.vi;bD.disabled=false});bD.title='Dịch lại câu này';
       td3.append(bG,bT,bD,bX);
       const a=el('td'),b=el('td');a.append(en);b.append(vi);tr.append(td0,a,b,td3);bd.append(tr)});
+    // chia phần
+    const dai=cues.length&&cues[cues.length-1].e!=null&&cues[0].s!=null?cues[cues.length-1].e-cues[0].s:0;
+    const cp=el('div','canh');cp.style.marginTop='12px';
+    const ck=el('input');ck.type='checkbox';ck.id='chiaphan';ck.style.cssText='width:auto;margin-right:8px';ck.checked=dai>6*60&&!(cu&&cu.tong);
+    const sp=el('select');sp.id='phutphan';sp.style.cssText='width:auto;display:inline-block;margin:0 6px';[2,3,5,8,10].forEach(v=>{const o=new Option(v+' phút',v);if(v===3)o.selected=true;sp.append(o)});
+    const xem=el('span','');const lb=el('label');lb.style.cssText='display:inline;font-weight:600';lb.htmlFor='chiaphan';lb.textContent='✂ Chia video thành nhiều phần, mỗi phần khoảng';
+    cp.append(ck,lb,sp,xem,el('div','goiy','Video dài '+Math.round(dai/60)+' phút. Mỗi phần thành một bài riêng, có nút chuyển phần trước / phần sau.'));
+    const capXem=()=>{xem.textContent=ck.checked?'→ '+chiaPhan(cues,+sp.value*60).length+' phần':''};ck.onchange=capXem;sp.onchange=capXem;capXem();p.append(cp);
     const luu=el('div','hang');luu.style.marginTop='12px';
     luu.append(nut('💾 Lưu bài & lấy link','chinh',async()=>{
       if(!cues.length)return;sapGio();if(cues.some(c=>c.s==null)){bao('Còn câu chưa có giờ. Bấm "Gắn giờ bằng tay".',3500);return}
-      const b={id:cu?cu.id:maMoi(),title:ten.value.trim()||'Bài không tên',vid:idVideo(link.value),cues:cues.map(c=>({s:+c.s.toFixed(2),e:c.e!=null?+c.e.toFixed(2):null,en:c.en.trim(),vi:(c.vi||'').trim()}))};
-      luuBai(b);const u=await linkBai(b);try{await navigator.clipboard.writeText(u);bao('Đã lưu và chép link bài. Dán vào Zalo gửi học sinh.',4000)}catch(_){prompt('Link bài:',u)}
+      const sach=cues.map(c=>({s:+c.s.toFixed(2),e:c.e!=null?+c.e.toFixed(2):null,en:c.en.trim(),vi:(c.vi||'').trim()}));
+      const tenB=ten.value.trim()||'Bài không tên',vidB=idVideo(link.value);
+      if(ck.checked){const ps=chiaPhan(sach,+sp.value*60);if(ps.length>1){const goc=cu?(cu.nhom||cu.id):maMoi();
+        if(cu)LS.set('sh-thuvien',thuVien().filter(x=>x.id!==cu.id&&x.nhom!==goc));
+        const ds=ps.map((cs,k)=>({id:goc+'-p'+(k+1),title:tenB.replace(/\s*–\s*Phần \d+\/\d+$/,'')+' – Phần '+(k+1)+'/'+ps.length,vid:vidB,cues:cs,nhom:goc,phan:k+1,tong:ps.length}));
+        ds.slice().reverse().forEach(luuBai);bao('Đã chia thành '+ds.length+' phần. Mỗi phần có link riêng ở trang chủ.',4500);location.hash='bai='+encodeURIComponent(ds[0].id);return}}
+      const b={id:cu?cu.id:maMoi(),title:tenB,vid:vidB,cues:sach};if(cu&&cu.nhom){b.nhom=cu.nhom;b.phan=cu.phan;b.tong=cu.tong}
+      luuBai(b);const u=await linkBai(b);try{await navigator.clipboard.writeText(u);bao(coTrenWeb(b)?'Đã lưu và chép link bài.':'Đã lưu và chép link (dài). Muốn link ngắn: về trang chủ bấm "📌 Tạo link ngắn".',5000)}catch(_){prompt('Link bài:',u)}
       location.hash='bai='+encodeURIComponent(b.id)}));
     p.append(luu)}
   function sapGio(){cues.forEach((c,i)=>{const n=cues[i+1];if(n&&n.s!=null&&c.s!=null&&(c.e==null||c.e<=c.s||c.e>n.s+0.01))c.e=n.s});}
@@ -455,10 +477,19 @@ function veTao(cu,nhap){
   }
 }
 
+function chiaPhan(cs,giay){const out=[];let cur=[],bd=null;
+  cs.forEach(c=>{if(bd==null)bd=c.s;cur.push(c);const het=(c.e!=null?c.e:c.s)-bd;if(het>=giay){out.push(cur);cur=[];bd=null}});
+  if(cur.length){if(out.length&&cur.length<3)out[out.length-1].push(...cur);else out.push(cur)}return out}
 /* ================== trang bài học ================== */
 function veBai(b){
   const m=$('#main');m.innerHTML='';document.title=b.title+' – Shadowing';document.body.classList.add('trangbai');
   const ten=el('h2','tenbai',b.title);m.append(ten);
+  if(b.nhom){const tat=[...baiCo,...thuVien()];const anh=k=>tat.find(x=>x.nhom===b.nhom&&x.phan===k);const tr=anh(b.phan-1),sa=anh(b.phan+1);
+    const hp=el('div','hang');hp.style.margin='0 0 8px';
+    if(tr)hp.append(nut('◀ Phần '+tr.phan,'',()=>{location.hash='bai='+encodeURIComponent(tr.id)}));
+    hp.append(el('span','goiy','Phần '+b.phan+' / '+b.tong));
+    if(sa)hp.append(nut('Phần '+sa.phan+' ▶','chinh',()=>{location.hash='bai='+encodeURIComponent(sa.id)}));
+    hp.querySelectorAll('button').forEach(x=>{x.style.minHeight='36px';x.style.padding='4px 12px'});m.append(hp)}
   if(thuVien().some(x=>x.id===b.id)){const sb=nut('✏️ Sửa chữ / câu của bài','',()=>{location.hash='sua='+encodeURIComponent(b.id)});sb.style.cssText='margin:0 0 8px;min-height:36px;padding:4px 12px;font-size:14px';m.append(sb)}
   if(/Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\/|Messenger|; wv\)/i.test(navigator.userAgent)){const c=el('div','canh');c.style.cssText='margin:6px 0;color:#3a2c00';
     c.innerHTML='<b>Em đang mở trong Zalo/Facebook nên video sẽ bị bung ra toàn màn hình.</b><br>Bấm <b>⋯</b> (góc trên bên phải) rồi chọn <b>Mở bằng trình duyệt</b> (Safari / Chrome) để vừa xem video vừa thấy phụ đề.';
@@ -472,7 +503,7 @@ function veBai(b){
   const lap=nut('🔁 Lặp câu: tắt','',()=>{lapCau=!lapCau;lap.textContent='🔁 Lặp câu: '+(lapCau?'bật':'tắt')});let lapCau=false;
   dk.append(toc,anVi,lap);trai.append(vh,pd,dk);
   const phai=el('div');g.append(trai,phai);
-  taoPlayer(vh,b.vid);
+  taoPlayer(vh,b.vid,b.cues[0]&&b.cues[0].s);
   const coCo=()=>{if(matchMedia('(max-width:900px)').matches){vh.style.paddingTop='0';vh.style.height=Math.min(Math.round(vh.clientWidth*9/16),Math.round(innerHeight*0.36))+'px'}else{vh.style.height='';vh.style.paddingTop=''}};
   coCo();addEventListener('resize',coCo);
   function capNhatVi(){document.body.classList.toggle('anvi',LS.get('sh-anvi',false));document.querySelectorAll('.vi-an').forEach(x=>x.hidden=LS.get('sh-anvi',false))}
