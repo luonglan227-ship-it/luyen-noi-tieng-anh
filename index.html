@@ -40,7 +40,7 @@ h2{font-size:20px;margin:0 0 10px}
 .bai{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.bai{grid-template-columns:1fr}}
 .khungvid{position:sticky;top:8px;z-index:2;background:#fff}
-@media(max-width:900px){.khungvid{position:static}}
+}
 .vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
 .vid>div,.vid iframe{position:absolute;inset:0;width:100%;height:100%}
 .phude{margin-top:8px;background:#0c1117;color:#fff;border-radius:12px;padding:10px 14px;min-height:74px;text-align:center}
@@ -51,11 +51,11 @@ h2{font-size:20px;margin:0 0 10px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button[aria-selected=true]{background:var(--nhan);border-color:var(--nhan);color:var(--nhanchu)}
 .ds{display:flex;flex-direction:column;gap:4px;max-height:70vh;overflow:auto;padding-right:4px}
-.cau{display:block;text-align:left;padding:8px 12px;border-radius:12px;border:1.5px solid transparent;background:#fff;cursor:pointer;width:100%;font-weight:400;min-height:0}
+.cau{flex:none;white-space:normal;display:block;text-align:left;padding:8px 12px;border-radius:12px;border:1.5px solid transparent;background:#fff;cursor:pointer;width:100%;font-weight:400;min-height:0}
 .cau .t{font-size:12px;color:var(--mo);margin-right:6px;font-variant-numeric:tabular-nums}
 .cau .vi{display:block;color:var(--mo);font-size:14px}
 .cau.on{border-color:var(--nhan);background:#e8fbfb}
-.cau .w.doc{background:#ffd766;border-radius:4px}
+.cau .tu.doc{color:#e8862a;text-decoration:underline 3px #e8862a;text-underline-offset:5px}
 /* shadowing */
 .cardsh{background:#fff;border:1.5px solid var(--vien);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .cardsh .so{color:var(--mo);font-weight:600}
@@ -83,6 +83,41 @@ h2{font-size:20px;margin:0 0 10px}
 .bang td.tg{width:84px}
 .thongbao{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0c1117;color:#fff;padding:10px 18px;border-radius:12px;z-index:9;max-width:92vw}
 .canh{background:#fff3c4;border:1.5px solid #ffd766;border-radius:12px;padding:10px 12px}
+@media(max-width:900px){
+ .bai{display:block}.bai>div+div{margin-top:10px}
+ .khungvid{position:sticky;top:0;z-index:5;background:#fff;margin:0 -16px;padding:0 0 6px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+ .vid{border-radius:0}
+ .phude{margin:0;border-radius:0;min-height:0;padding:6px 12px}
+ .phude .en{font-size:16px}.phude .vi{font-size:13px}
+ .dk{flex-wrap:nowrap;overflow-x:auto;padding:0 12px;margin-top:6px}
+ .dk>*{flex:none;min-height:38px;padding:6px 10px;font-size:14px}
+ .ds{max-height:none}
+@media(max-width:900px){
+ body.trangbai{background:#0f1720;color:#e8eef2}
+ body.trangbai header{display:none}
+ .trangbai main{padding-top:0}
+ .trangbai .tenbai{font-size:17px;margin:0;padding:8px 0 4px;color:#fff}
+ .trangbai .khungvid{background:#0f1720;box-shadow:0 6px 12px rgba(0,0,0,.35)}
+ .trangbai .vid{aspect-ratio:auto;height:56.25vw;max-height:46vh}
+ .trangbai .phude{display:none}
+ .trangbai .dk button,.trangbai .dk select,.trangbai .tabs button{background:#1a2530;border-color:#2c3a48;color:#e8eef2;border-radius:30px}
+ .trangbai .tabs{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px 2px;margin:0;scrollbar-width:none}
+ .trangbai .tabs button{flex:none;min-height:40px;padding:6px 14px;font-size:15px}
+ .trangbai .tabs button[aria-selected=true]{background:#123e44;border-color:#5fdde0;color:#5fdde0}
+ .trangbai .goiy{color:#8fa0ad}
+ .trangbai .cau{background:transparent;color:#fff;font-size:20px;line-height:1.35;border-radius:0;border-width:1px 0;padding:10px 8px 10px 66px;position:relative;display:block;scroll-margin-top:calc(var(--kh,300px) + 6px)}
+ .trangbai .cau .t{position:absolute;left:6px;top:14px;color:#9fb3c2;font-size:15px;margin:0}
+ .trangbai .cau .vi{color:#9aa8b3;font-size:17px;margin-top:4px}
+ .trangbai .cau.on{background:#16222e;border-color:#2c4a5a}
+ .trangbai .cau.on .t{color:#5fdde0;font-weight:700}
+ .trangbai .cardsh{background:#16222e;border-color:#2c3a48;color:#e8eef2}
+ .trangbai .cardsh .vi,.trangbai .cardsh .so{color:#9aa8b3}
+ .trangbai .cardsh button:not(.ghi):not(.chinh){background:#1f2d3a;border-color:#2c3a48;color:#e8eef2}
+ .trangbai textarea,.trangbai input,.trangbai select{background:#0f1720;color:#fff;border-color:#2c3a48}
+ .trangbai .bang td,.trangbai .bang th{border-color:#2c3a48}
+ .trangbai .ok{background:#103b2a;color:#7ee2b0}.trangbai .no{background:#3b1418;color:#ff9a9a}
+ .trangbai .nghe{color:#9aa8b3}
+}
 </style>
 </head>
 <body>
@@ -261,7 +296,7 @@ let player=null,hen=null,dungLuc=null,khiCapNhat=null;
 async function taoPlayer(host,vid){
   const YT=await napYT();if(player){try{player.destroy()}catch(_){}}
   const d=el('div');host.innerHTML='';host.append(d);
-  return new Promise(r=>{player=new YT.Player(d,{videoId:vid,playerVars:{playsinline:1,rel:0,modestbranding:1,cc_load_policy:0},
+  return new Promise(r=>{player=new YT.Player(d,{videoId:vid,playerVars:{playsinline:1,fs:0,rel:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3},
     events:{onReady:()=>r(player)}});
     clearInterval(hen);hen=setInterval(()=>{if(!player||!player.getCurrentTime)return;const t=player.getCurrentTime();
       if(dungLuc!=null&&t>=dungLuc){player.pauseVideo();dungLuc=null}khiCapNhat&&khiCapNhat(t)},80)})}
@@ -278,7 +313,7 @@ const tenHS=()=>LS.get('sh-ten','');
 
 /* ================== định tuyến ================== */
 async function dinhTuyen(){
-  const h=location.hash;khiCapNhat=null;dungLuc=null;
+  const h=location.hash;document.body.classList.remove('trangbai');khiCapNhat=null;dungLuc=null;
   if(h.startsWith('#b=')){try{const b=bungBai(await giaiNen(h.slice(3)));return veBai(b)}catch(e){console.error(e);bao('Link bài bị hỏng.');}}
   if(h.startsWith('#bai=')){const id=decodeURIComponent(h.slice(5));const b=[...baiCo,...thuVien()].find(x=>x.id===id);if(b)return veBai(b)}
   if(h==='#tao')return veTao();
@@ -380,8 +415,8 @@ function veTao(cu,nhap){
 
 /* ================== trang bài học ================== */
 function veBai(b){
-  const m=$('#main');m.innerHTML='';document.title=b.title+' – Shadowing';
-  const ten=el('h2','',b.title);m.append(ten);
+  const m=$('#main');m.innerHTML='';document.title=b.title+' – Shadowing';document.body.classList.add('trangbai');
+  const ten=el('h2','tenbai',b.title);m.append(ten);
   const g=el('div','bai');m.append(g);
   const trai=el('div','khungvid');const vh=el('div','vid');const pd=el('div','phude');pd.innerHTML='<div class="en"></div><div class="vi"></div>';
   const dk=el('div','hang dk');
@@ -398,17 +433,21 @@ function veBai(b){
   khiCapNhat=t=>{let i=-1;for(let k=0;k<b.cues.length;k++){if(b.cues[k].s<=t+0.05)i=k;else break}
     if(lapCau&&dangI>=0&&dungLuc==null&&player.getPlayerState&&player.getPlayerState()===1){const c=b.cues[dangI];if(t>=(c.e||c.s+4)){player.seekTo(c.s,true);return}}
     if(i!==dangI&&!(lapCau&&dangI>=0)){dangI=i;const c=b.cues[i];pd.querySelector('.en').textContent=c?c.en:'';pd.querySelector('.vi').textContent=c&&!LS.get('sh-anvi',false)?c.vi:'';
-      document.querySelectorAll('.cau.on').forEach(x=>x.classList.remove('on'));const r=document.querySelector('.cau[data-i="'+i+'"]');if(r){r.classList.add('on');if(tab==='pd')r.scrollIntoView({block:'nearest',behavior:'smooth'})}}};
+      document.querySelectorAll('.cau.on').forEach(x=>x.classList.remove('on'));const r=document.querySelector('.cau[data-i="'+i+'"]');if(r){r.classList.add('on');if(tab==='pd')r.scrollIntoView({block:DT?'start':'nearest',behavior:'smooth'})}}
+    const c=b.cues[dangI],r=c&&document.querySelector('.cau[data-i="'+dangI+'"]');if(r&&c.e){const ws=r.querySelectorAll('.tu');const tot=c.en.replace(/\s/g,'').length||1;
+      const f=(t-c.s)/(c.e-c.s)*1.08;let acc=0,idx=-1;ws.forEach((w,k)=>{if(acc/tot<=f)idx=k;acc+=w.textContent.length});
+      ws.forEach((w,k)=>w.classList.toggle('doc',k===idx&&f<1.1))}};
   // thẻ bài tập
   const TABS=[['pd','📜 Phụ đề'],['sh','🎙 Shadowing'],['ct','✍ Chính tả'],['dt','🧩 Điền từ'],['kq','🏆 Kết quả']];let tab='pd';
-  const tb=el('div','tabs');tb.setAttribute('role','tablist');const nd=el('div');phai.append(tb,nd);
+  const tb=el('div','tabs');tb.setAttribute('role','tablist');const nd=el('div');const DT=matchMedia('(max-width:900px)').matches;if(DT){trai.append(tb);phai.append(nd)}else phai.append(tb,nd);
+  if(window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--kh',trai.offsetHeight+'px')).observe(trai);
   TABS.forEach(([k,t])=>{const x=nut(t,'',()=>chon(k));x.setAttribute('role','tab');x.dataset.k=k;tb.append(x)});
   const KEY='sh-diem@'+b.id+'@'+tenHS();
   const diem=LS.get(KEY,{sh:{},ct:{},dt:{}});const luuDiem=()=>LS.set('sh-diem@'+b.id+'@'+tenHS(),diem);
   function chon(k){tab=k;tb.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x.dataset.k===k));nd.innerHTML='';
     ({pd:vePD,sh:veSH,ct:veCT,dt:veDT,kq:veKQ})[k]();capNhatVi()}
   function vePD(){const ds=el('div','ds');nd.append(el('p','goiy','Bấm vào câu để nghe lại đúng câu đó.'),ds);
-    b.cues.forEach((c,i)=>{const r=el('button','cau');r.type='button';r.dataset.i=i;r.append(el('span','t',giay(c.s)),c.en);const v=el('span','vi vi-an',c.vi);r.append(v);
+    b.cues.forEach((c,i)=>{const r=el('button','cau');r.type='button';r.dataset.i=i;r.append(el('span','t',giay(c.s)));const en=el('span','ens');c.en.split(/\s+/).forEach((w,k)=>{if(k)en.append(' ');en.append(el('span','tu',w))});r.append(en);const v=el('span','vi vi-an',c.vi);r.append(v);
       r.onclick=()=>{dangI=-1;phatDoan(c)};if(i===dangI)r.classList.add('on');ds.append(r)})}
   // ---------- Shadowing ----------
   let iSH=0;
